@@ -122,7 +122,17 @@ def update_world(alive_cells, birth=DEFAULT_BIRTH, survival=DEFAULT_SURVIVAL):
     return next_alive
 
 
+def update_ages(ages, birth=DEFAULT_BIRTH, survival=DEFAULT_SURVIVAL):
+    """Advance one generation, retaining ages only for surviving cells."""
+    next_alive = update_world(ages.keys(), birth, survival)
+    return {cell: ages.get(cell, 0) + 1 for cell in next_alive}
+
+
 def stamp_pattern(alive_cells, pattern_cells, row, col):
-    """Add a pattern's cells to alive_cells, anchored at (row, col)."""
+    """Stamp onto a live set or age map without resetting existing cells."""
     for (dr, dc) in pattern_cells:
-        alive_cells.add((row + dr, col + dc))
+        cell = (row + dr, col + dc)
+        if isinstance(alive_cells, dict):
+            alive_cells.setdefault(cell, 1)
+        else:
+            alive_cells.add(cell)

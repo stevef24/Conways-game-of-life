@@ -2,8 +2,9 @@ from types import SimpleNamespace
 
 import pygame
 
+from config import AGE_BANDS, COLOR_ALIVE, COLOR_BG
 from patterns import PATTERNS
-from ui import handle_keyboard
+from ui import draw_grid, handle_keyboard
 
 
 def press(key, **overrides):
@@ -137,3 +138,18 @@ def test_escape_does_not_touch_the_board_or_pause_state():
 
     assert result["alive_cells"] == {(0, 0), (1, 1)}
     assert result["paused"] is False
+
+
+def test_age_colours_are_optional_and_match_the_legend():
+    screen = pygame.Surface((60, 10))
+    ages = {(0, col): age for col, age in enumerate([1, 2, 3, 5, 20])}
+
+    def pixels():
+        return [screen.get_at((x, 5))[:3] for x in range(5, 60, 10)]
+
+    draw_grid(screen, ages, 10, 0, 0, None, (0, 0))
+    assert pixels() == [COLOR_ALIVE] * 5 + [COLOR_BG]
+
+    draw_grid(screen, ages, 10, 0, 0, None, (0, 0), show_ages=True)
+    newborn, second, middle, oldest = [color for _, _, color in AGE_BANDS]
+    assert pixels() == [newborn, second, middle, middle, oldest, COLOR_BG]

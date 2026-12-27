@@ -3,6 +3,7 @@
 import pygame
 
 from config import (
+    AGE_BANDS,
     COLOR_ACCENT,
     COLOR_ALIVE,
     COLOR_BG,
@@ -17,6 +18,12 @@ from simulation import DEFAULT_RULES, format_rules
 from viewport import screen_to_cell
 
 
+def _age_color(age):
+    for minimum, _, color in reversed(AGE_BANDS):
+        if age >= minimum:
+            return color
+
+
 def draw_grid(
     screen,
     alive_cells,
@@ -24,7 +31,8 @@ def draw_grid(
     offset_x,
     offset_y,
     active_pattern,
-    mouse_pos
+    mouse_pos,
+    show_ages=False
 ):
     width, height = screen.get_size()
 
@@ -63,7 +71,7 @@ def draw_grid(
         if -cell_size <= x < width and -cell_size <= y < height:
             pygame.draw.rect(
                 screen,
-                COLOR_ALIVE,
+                _age_color(alive_cells[r, c]) if show_ages else COLOR_ALIVE,
                 (
                     x + 1,
                     y + 1,
@@ -120,7 +128,8 @@ def draw_overlays(
     show_stats,
     show_lib,
     active_pattern,
-    rules=None
+    rules=None,
+    show_ages=False
 ):
     width, height = screen.get_size()
 
@@ -283,6 +292,9 @@ def draw_overlays(
                 )
             )
 
+    if show_ages:
+        draw_age_legend(screen, font)
+
     # Footer
     hint = (
         "Click to stamp pattern | Esc: Cancel"
@@ -290,6 +302,9 @@ def draw_overlays(
         else
         "S: Stats | L: Library | Left-Click: Draw"
     )
+
+    if show_stats:
+        hint = f"A: Cell age | {hint}"
 
     footer_text = font.render(
         f"Space: Play/Pause | C: Clear Board | R: Rules | "
@@ -302,6 +317,26 @@ def draw_overlays(
         footer_text,
         (15, height - 30)
     )
+
+
+def draw_age_legend(screen, font):
+    """Label each swatch with the number of consecutive generations alive."""
+    title = font.render("[A] Age (generations)", True, COLOR_TEXT)
+    labels = [
+        (font.render(label, True, COLOR_TEXT), color)
+        for _, label, color in AGE_BANDS
+    ]
+    width = title.get_width() + sum(26 + label.get_width() for label, _ in labels)
+    panel = pygame.Rect(10, screen.get_height() - 64, width + 16, 26)
+    pygame.draw.rect(screen, COLOR_PANEL_BG, panel)
+    x = panel.left + 8
+    screen.blit(title, title.get_rect(midleft=(x, panel.centery)))
+    x += title.get_width()
+    for label, color in labels:
+        pygame.draw.rect(screen, color, (x + 12, panel.centery - 5, 10, 10))
+        x += 26
+        screen.blit(label, label.get_rect(midleft=(x, panel.centery)))
+        x += label.get_width()
 
 
 def _wrap_text(text, font, max_width):

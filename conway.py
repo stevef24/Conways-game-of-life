@@ -15,7 +15,7 @@ from simulation import (
     format_rules,
     parse_rules,
     stamp_pattern,
-    update_world,
+    update_ages,
 )
 from ui import draw_grid, draw_overlays, draw_rules_editor, handle_keyboard
 from viewport import screen_to_cell
@@ -42,7 +42,7 @@ def main():
 
     clock = pygame.time.Clock()
 
-    alive_cells = set()
+    alive_cells = {}  # Live (row, col) coordinates mapped to their ages
 
     stats = {
         'gen': 0,
@@ -62,6 +62,7 @@ def main():
 
     active_pattern = None
 
+    show_ages = False
     show_stats = False
     show_lib = False
 
@@ -97,7 +98,8 @@ def main():
             offset_x,
             offset_y,
             active_pattern,
-            mouse_pos
+            mouse_pos,
+            show_ages=show_ages
         )
 
         draw_overlays(
@@ -112,7 +114,8 @@ def main():
             show_stats,
             show_lib,
             active_pattern,
-            format_rules(birth, survival)
+            format_rules(birth, survival),
+            show_ages=show_ages
         )
 
         if rules_input is not None:
@@ -218,6 +221,9 @@ def main():
 
                         fullscreen = False
 
+                elif event.key == pygame.K_a:
+                    show_ages = not show_ages
+
                 # R = open the custom rule editor
                 elif event.key == pygame.K_r:
                     rules_input = format_rules(birth, survival)
@@ -263,23 +269,12 @@ def main():
                             c
                         )
 
+                    elif (r, c) in alive_cells:
+                        del alive_cells[r, c]
+                        drawing_mode = 0
                     else:
-
-                        if (r, c) in alive_cells:
-
-                            alive_cells.remove(
-                                (r, c)
-                            )
-
-                            drawing_mode = 0
-
-                        else:
-
-                            alive_cells.add(
-                                (r, c)
-                            )
-
-                            drawing_mode = 1
+                        alive_cells[r, c] = 1
+                        drawing_mode = 1
 
                 # Middle OR right click = pan
                 elif event.button in (2, 3):
@@ -326,17 +321,15 @@ def main():
             )
 
             if drawing_mode == 1:
-                alive_cells.add((r, c))
+                alive_cells.setdefault((r, c), 1)
 
             elif drawing_mode == 0:
-
-                if (r, c) in alive_cells:
-                    alive_cells.remove((r, c))
+                alive_cells.pop((r, c), None)
 
         # Run simulation
         if not paused:
 
-            alive_cells = update_world(
+            alive_cells = update_ages(
                 alive_cells,
                 birth=birth,
                 survival=survival

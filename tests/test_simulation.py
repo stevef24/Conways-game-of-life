@@ -1,6 +1,6 @@
 
 import pytest
-from simulation import stamp_pattern, update_world
+from simulation import stamp_pattern, update_ages, update_world
 
 
 def test_empty_world():
@@ -39,6 +39,44 @@ def test_blinker_oscillator():
 
     assert update_world(horizontal) == vertical
     assert update_world(vertical) == horizontal
+
+
+def test_still_life_keeps_aging_beyond_the_last_colour_band():
+    block = {(0, 0), (0, 1), (1, 0), (1, 1)}
+    ages = dict.fromkeys(block, 1)
+
+    for _ in range(10):
+        ages = update_ages(ages)
+
+    assert ages == dict.fromkeys(block, 11)
+
+
+def test_blinker_only_ages_the_centre_and_restarts_reborn_cells():
+    horizontal = {(0, -1): 1, (0, 0): 1, (0, 1): 1}
+
+    vertical = update_ages(horizontal)
+
+    assert vertical == {(-1, 0): 1, (0, 0): 2, (1, 0): 1}
+    assert update_ages(vertical) == {(0, -1): 1, (0, 0): 3, (0, 1): 1}
+
+
+def test_ages_follow_custom_birth_and_survival_rules():
+    ages = {(0, 0): 7}
+
+    result = update_ages(ages, birth={1}, survival={0})
+
+    assert result == {
+        (r, c): 8 if (r, c) == (0, 0) else 1
+        for r in range(-1, 2) for c in range(-1, 2)
+    }
+
+
+def test_stamp_only_initializes_new_cells():
+    ages = {(4, 5): 9}
+
+    stamp_pattern(ages, [(0, 0), (0, 1)], 4, 5)
+
+    assert ages == {(4, 5): 9, (4, 6): 1}
 
 
 def test_overpopulation():

@@ -88,6 +88,7 @@ Includes several predefined patterns:
 | `C` | Clear the board |
 | `[` / `]` | Decrease / increase simulation speed |
 | `-` / `+` | Zoom out / in |
+| `A` | Toggle cell age colours and the generation legend (off by default) |
 | `S` | Show / hide statistics |
 | `L` | Open / close pattern library |
 | `R` | Open the custom rules editor |
@@ -179,7 +180,7 @@ Conways-game-of-life/
 
 ## How It Works
 
-The simulation uses a set of live cell coordinates rather than storing a fixed-size grid. This allows the board to behave like an infinite grid and lets the user pan around the simulation.
+The simulation stores only live coordinates and their ages, so the board can extend in any direction. Newborn, drawn and stamped cells start at age 1. Each surviving generation adds one, even when age colours are hidden. Pausing freezes ages, stamping over a live cell keeps its age, and removing a cell clears its age.
 
 For each generation, the program:
 
